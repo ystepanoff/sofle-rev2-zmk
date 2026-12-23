@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Yegor's Sofle — ZMK Keymap Reference</title>
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 297mm; height: 210mm;
+    font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    background: #fff; color: #1a1a1a;
+  }
+  .page { width: 297mm; height: 210mm; padding: 7mm 8mm; display: flex; flex-direction: column; }
+
+  header { display: flex; align-items: baseline; gap: 4mm; margin-bottom: 3mm; }
+  header h1 { font-size: 13pt; font-weight: 700; letter-spacing: .02em; }
+  header .sub { font-size: 7pt; color: #666; }
+  header .legend { margin-left: auto; display: flex; gap: 3mm; font-size: 6pt; color: #444; align-items: center; }
+  .chip { display: inline-block; width: 3.2mm; height: 3.2mm; border-radius: 0.8mm; margin-right: 1mm; vertical-align: -0.7mm; border: 0.5pt solid rgba(0,0,0,.25); }
+
+  .grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3.5mm; }
+
+  .layer { border: 0.7pt solid #ccc; border-radius: 2.5mm; padding: 2.5mm 3mm; display: flex; flex-direction: column; }
+  .layer-head { display: flex; align-items: baseline; gap: 2.5mm; margin-bottom: 1.6mm; }
+  .layer-head .name { font-size: 10pt; font-weight: 700; }
+  .layer-head .access { font-size: 6.5pt; color: #555; }
+  .layer-head .enc { margin-left: auto; font-size: 6pt; color: #555; text-align: right; line-height: 1.35; }
+
+  .boards { flex: 1; display: flex; gap: 4mm; align-items: stretch; }
+  .half { flex: 1; display: grid; grid-template-columns: repeat(14, 1fr); grid-auto-rows: 1fr; gap: 0.9mm; }
+
+  .key {
+    grid-column: span 2;
+    border: 0.6pt solid #aaa; border-radius: 1mm;
+    background: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 6.5pt; font-weight: 600; line-height: 1.1;
+    overflow: hidden; text-align: center; padding: 0.3mm;
+    min-height: 7mm;
+  }
+  .key .s { font-size: 4.6pt; font-weight: 400; color: #777; margin-top: 0.4mm; }
+
+  .key.mod    { background: #dbeafe; border-color: #93b4dd; }
+  .key.layer  { background: #fde68a; border-color: #d4a72c; }
+  .key.nav    { background: #dcfce7; border-color: #86c89b; }
+  .key.bt     { background: #ede9fe; border-color: #b3a5e3; }
+  .key.rgb    { background: #fce7f3; border-color: #e3a5c3; }
+  .key.sys    { background: #fecaca; border-color: #e08989; }
+  .key.mouse  { background: #ccfbf1; border-color: #7fcfc0; }
+  .key.media  { background: #ffedd5; border-color: #ddb083; }
+  .key.trans  { background: #fff; border: 0.6pt dashed #ccc; color: #bbb; font-weight: 400; }
+  .key.none   { background: #f4f4f4; border-color: #e2e2e2; }
+  .key.enc    { border-radius: 3mm; border-width: 1pt; }
+
+  footer { margin-top: 2.5mm; font-size: 6pt; color: #777; display: flex; gap: 6mm; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Yegor&rsquo;s Sofle rev2 &mdash; ZMK Keymap</h1>
+    <span class="sub">Colemak-DH &middot; nice!nano v2 &middot; 2026-12-23</span>
+    <span class="legend">
+      <span><span class="chip" style="background:#dbeafe"></span>modifier</span>
+      <span><span class="chip" style="background:#fde68a"></span>layer</span>
+      <span><span class="chip" style="background:#dcfce7"></span>nav</span>
+      <span><span class="chip" style="background:#ede9fe"></span>connectivity</span>
+      <span><span class="chip" style="background:#fecaca"></span>system</span>
+      <span><span class="chip" style="background:#ccfbf1"></span>mouse</span>
+      <span><span class="chip" style="border-style:dashed;background:#fff"></span>&#9661; transparent</span>
+      <span><span class="chip" style="background:#f4f4f4"></span>unused</span>
+      <span>rounded = encoder press</span>
+    </span>
+  </header>
+  <div class="grid" id="grid"></div>
+  <footer>
+    <span>Layer lock: press the Tab-position key while a layer is held to toggle it on/off (&amp;tog).</span>
+    <span>Delete word: LOWER + Enter thumb (or Bksp corner). Both Shifts together = Caps Word.</span>
+    <span>Edit/nav shortcuts are macOS (Cmd/Opt) combos. Orange = media / macros (=&gt; -&gt; :=).</span>
+  </footer>
+</div>
+
+<script>
+const K = (l, t, s) => ({ l, t, s });
+const T = { l: '▽', t: 'trans' };
+const N = { l: '', t: 'none' };
+
+const LAYERS = [
+  {
+    name: 'BASE', access: 'default layer · Shifts sticky · both Shifts = Caps Word',
+    enc: 'L: Vol +/− · press Mute<br>R: ▲▼ arrows · press Play/Pause',
+    left: {
+      rows: [
+        [K('Esc'), K('1'), K('2'), K('3'), K('4'), K('5')],
+        [K('`'), K('Q'), K('W'), K('F'), K('P'), K('B')],
+        [K('Tab'), K('A'), K('R'), K('S'), K('T'), K('G')],
+        [K('Shift','mod','sticky'), K('Z'), K('X'), K('C'), K('D'), K('V'), K('Mute','media')],
+      ],
+      thumbs: [K('Ctrl','mod'), K('Alt','mod'), K('Gui','mod'), K('LOWER','layer'), K('Space')],
+    },
+    right: {
+      rows: [
+        [K('6'), K('7'), K('8'), K('9'), K('0'), K('Bksp')],
+        [K('J'), K('L'), K('U'), K('Y'), K("'"), K('-','','_')],
+        [K('M'), K('N'), K('E'), K('I'), K('O'), K(';')],
+        [K('⏯','media'), K('K'), K('H'), K(','), K('.'), K('/'), K('Shift','mod','sticky')],
+      ],
+      thumbs: [K('Enter'), K('RAISE','layer'), K('Gui','mod'), K('Alt','mod'), K('Repeat')],
+    },
+  },
+  {
+    name: 'LOWER', access: 'hold left thumb · lock: Tab pos',
+    enc: 'L: word ◀▶ (⌥←/⌥→) · press L-click<br>R: scroll wheel ▲▼ · press R-click',
+    left: {
+      rows: [
+        [T, K('Emoji','','⌃⌘Space'), K('Shot','','area→clip'), K('⌘⇧3','','screen'), K('⌘⇧4','','area'), K('⌘⇧5','','tool')],
+        [T, K('Esc'), K('Back','nav','⌘['), K('Fwd','nav','⌘]'), K('Tab ◀','nav','⌘⇧['), K('Tab ▶','nav','⌘⇧]')],
+        [K('Lock','layer'), K('Ctrl','mod'), K('Alt','mod'), K('Cmd','mod'), K('Shift','mod'), K('Caps Word')],
+        [T, K('Undo','','⌘Z'), K('Cut','','⌘X'), K('Copy','','⌘C'), K('Paste','','⌘V'), K('Redo','','⌘⇧Z'), K('L-Clk','mouse')],
+      ],
+      thumbs: [T, T, T, T, T],
+    },
+    right: {
+      rows: [
+        [T, T, T, T, T, K('Del Word','nav','⌥⌫')],
+        [K('PgUp','nav'), K('Line ◀','nav','⌘←'), K('▲','nav'), K('Line ▶','nav','⌘→'), K('Del Wd ▶','nav','⌥⌦'), K('Del Line','nav','⌘⌫')],
+        [K('PgDn','nav'), K('◀','nav'), K('▼','nav'), K('▶','nav'), K('Bksp','nav'), K('Del','nav')],
+        [K('R-Clk','mouse'), K('Doc Top','nav','⌘↑'), K('Word ◀','nav','⌥←'), K('Doc End','nav','⌘↓'), K('Word ▶','nav','⌥→'), T, T],
+      ],
+      thumbs: [K('Del Word','nav','⌥⌫'), T, T, T, T],
+    },
+  },
+  {
+    name: 'RAISE', access: 'hold right thumb · lock: Tab pos',
+    enc: 'L: Vol +/− · press ▽<br>R: PgUp / PgDn · press ▽',
+    left: {
+      rows: [
+        [K('F11'), K('F1'), K('F2'), K('F3'), K('F4'), K('F5')],
+        [T, K('`'), K('%'), K('*'), K('+'), K('&amp;')],
+        [K('Lock','layer'), K('!'), K('_'), K('−'), K('='), K('|')],
+        [K('Caps','mod'), K('~'), K('@'), K('$'), K('/'), K('?'), T],
+      ],
+      thumbs: [T, T, T, T, T],
+    },
+    right: {
+      rows: [
+        [K('F6'), K('F7'), K('F8'), K('F9'), K('F10'), K('F12')],
+        [K('^'), K('{'), K('}'), K('&lt;'), K('&gt;'), K('\\')],
+        [K('#'), K('('), K(')'), K(':'), K('"'), K("'")],
+        [T, K('=&gt;','media','macro'), K('['), K(']'), K('-&gt;','media','macro'), K(':=','media','macro'), T],
+      ],
+      thumbs: [T, T, T, T, T],
+    },
+  },
+  {
+    name: 'ADJUST', access: 'LOWER + RAISE together · lock: Tab pos',
+    enc: 'L: screen bright −/+<br>R: track ⏮ / ⏭',
+    left: {
+      rows: [
+        [K('Soft Off','sys','hold 1.5s'), K('BT 1','bt'), K('BT 2','bt'), K('BT 3','bt'), K('BT 4','bt'), K('BT 5','bt')],
+        [K('Ext Pwr','sys'), K('USB','bt'), K('BLE','bt'), K('Out ⇄','bt'), N, N],
+        [K('Lock','layer'), K('Lock Scr','sys','⌃⌘Q'), N, N, N, N],
+        [K('Boot','sys'), N, N, N, N, N, N],
+      ],
+      thumbs: [N, N, N, N, N],
+    },
+    right: {
+      rows: [
+        [K('BT Clear','bt','double-tap'), N, N, N, N, N],
+        [N, K('⏮','media'), K('⏯','media'), K('⏭','media'), N, N],
+        [N, K('Vol −','media'), K('Mute','media'), K('Vol +','media'), N, N],
+        [N, N, N, N, N, N, K('Boot','sys')],
+      ],
+      thumbs: [N, N, N, N, N],
+    },
+  },
+];
+
+function keyDiv(k, colStart, extraClass) {
+  const d = document.createElement('div');
+  d.className = 'key ' + (k.t || '') + (extraClass ? ' ' + extraClass : '');
+  d.style.gridColumn = colStart + ' / span 2';
+  d.innerHTML = '<span>' + (k.l || '&nbsp;') + '</span>' + (k.s ? '<span class="s">' + k.s + '</span>' : '');
+  return d;
+}
+
+function renderHalf(half, side) {
+  const el = document.createElement('div');
+  el.className = 'half';
+  half.rows.forEach((row, ri) => {
+    const isBottom = ri === 3; // 7-key row with encoder
+    row.forEach((k, i) => {
+      let col;
+      if (isBottom) col = 1 + 2 * i;
+      else col = (side === 'left' ? 1 : 3) + 2 * i;
+      const encoder = isBottom && ((side === 'left' && i === 6) || (side === 'right' && i === 0));
+      el.appendChild(keyDiv(k, col, encoder ? 'enc' : ''));
+    });
+  });
+  half.thumbs.forEach((k, i) => {
+    const col = (side === 'left' ? 5 : 1) + 2 * i;
+    el.appendChild(keyDiv(k, col, ''));
+  });
+  return el;
+}
+
+const grid = document.getElementById('grid');
+LAYERS.forEach(layer => {
+  const box = document.createElement('div');
+  box.className = 'layer';
+  box.innerHTML =
+    '<div class="layer-head"><span class="name">' + layer.name + '</span>' +
+    '<span class="access">' + layer.access + '</span>' +
+    '<span class="enc">' + layer.enc + '</span></div>';
+  const boards = document.createElement('div');
+  boards.className = 'boards';
+  boards.appendChild(renderHalf(layer.left, 'left'));
+  boards.appendChild(renderHalf(layer.right, 'right'));
+  box.appendChild(boards);
+  grid.appendChild(box);
+});
+</script>
+</body>
+</html>
