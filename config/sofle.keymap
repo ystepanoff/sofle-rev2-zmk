@@ -37,6 +37,13 @@
             tap-ms = <30>;
         };
 
+        rot_hscrl: rot_hscrl {
+            compatible = "zmk,behavior-sensor-rotate";
+            #sensor-binding-cells = <0>;
+            bindings = <&msc SCRL_LEFT>, <&msc SCRL_RIGHT>;
+            tap-ms = <30>;
+        };
+
         // Double-tap to clear the current BT profile
         td_bt_clr: td_bt_clr {
             compatible = "zmk,behavior-tap-dance";
@@ -95,7 +102,7 @@
             // |  TAB  |  A  |  R  |  S   |  T   |  G   |                   |  M   |   N  |  E    |  I   |   O   |   ;   |
             // | SHIFT |  Z  |  X  |  C   |  D   |  V   |  MUTE  |  |  PLAY |  K   |   H  |  ,    |  .   |   /   | SHIFT |
             //               | CTRL| ALT  | GUI  | LOWER|  SPACE |  | ENTER | RAISE|  GUI | ALT   |REPEAT|
-            // Encoders: left = volume, right = up/down. Both shifts = Caps Word. Shifts are sticky (tap = next key only).
+            // Encoders: left = horizontal scroll, right = up/down. Both shifts = Caps Word. Shifts are sticky (tap = next key only).
             bindings = <
                 &kp ESC   &kp N1 &kp N2    &kp N3   &kp N4    &kp N5                            &kp N6     &kp N7    &kp N8    &kp N9   &kp N0   &kp BSPC
                 &kp GRAVE &kp Q  &kp W     &kp F    &kp P     &kp B                             &kp J      &kp L     &kp U     &kp Y    &kp SQT  &kp MINUS
@@ -104,7 +111,7 @@
                                  &kp LCTRL &kp LALT &kp LGUI  &mo LOWER  &kp SPACE    &kp RET   &mo RAISE  &kp RGUI  &kp RALT  &key_repeat
             >;
             sensor-bindings = <
-                &inc_dec_kp C_VOL_UP C_VOL_DN
+                &rot_hscrl
                 &inc_dec_kp UP DOWN
             >;
         };
@@ -147,7 +154,7 @@
                                         &trans    &trans    &trans    &trans    &trans        &trans  &trans     &trans   &trans    &trans
             >;
             sensor-bindings = <
-                &inc_dec_kp C_VOL_UP C_VOL_DN
+                &inc_dec_kp C_VOL_DN C_VOL_UP
                 &inc_dec_kp PG_UP PG_DN
             >;
         };
